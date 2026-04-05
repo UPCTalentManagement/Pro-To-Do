@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Task Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Notification Container -->
+  <div id="notification-container"></div>
+
+  <!-- Search Overlay -->
+  <div id="search-overlay" class="search-overlay hidden">
+    <div class="search-box">
+      <span class="search-icon">⌘</span>
+      <input type="text" id="global-search" placeholder="Search tasks..." autocomplete="off" />
+      <span class="search-shortcut">ESC to close</span>
+    </div>
+    <div id="search-results" class="search-results"></div>
+  </div>
+
+  <!-- Task Modal -->
+  <div id="task-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">New Task</h2>
+        <button class="modal-close" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Task Title <span class="required">*</span></label>
+          <input type="text" id="task-title" placeholder="Enter task title..." />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="task-desc" placeholder="Optional description..." rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Priority</label>
+            <div class="priority-selector">
+              <button class="priority-btn" data-priority="high">● High</button>
+              <button class="priority-btn active" data-priority="medium">● Medium</button>
+              <button class="priority-btn" data-priority="low">● Low</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <div class="category-selector">
+              <button class="category-btn active" data-category="strategic">Strategic</button>
+              <button class="category-btn" data-category="operational">Operational</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Deadline</label>
+            <input type="datetime-local" id="task-deadline" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="task-status">
+              <option value="todo">Not Started</option>
+              <option value="inprogress">In Progress</option>
+              <option value="done">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Urgency</label>
+            <div class="toggle-selector">
+              <button class="toggle-btn active" data-urgent="true">Urgent</button>
+              <button class="toggle-btn" data-urgent="false">Not Urgent</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Importance</label>
+            <div class="toggle-selector">
+              <button class="toggle-btn active" data-important="true">Important</button>
+              <button class="toggle-btn" data-important="false">Not Important</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Daily Focus Category</label>
+          <select id="task-focus">
+            <option value="none">None</option>
+            <option value="mustwin">Must Win</option>
+            <option value="quickwin">Quick Win</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancel-task">Cancel</button>
+        <button class="btn-primary" id="save-task">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h2>Confirm Delete</h2>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to delete this task? This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancel-delete">Cancel</button>
+        <button class="btn-danger" id="confirm-delete">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">⌘</div>
+      <span class="brand-name">ProToDo</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-tab="list">
+        <span class="nav-icon">≡</span>
+        <span class="nav-label">Task List</span>
+      </button>
+      <button class="nav-item" data-tab="kanban">
+        <span class="nav-icon">⊞</span>
+        <span class="nav-label">Kanban Board</span>
+      </button>
+      <button class="nav-item" data-tab="matrix">
+        <span class="nav-icon">⊕</span>
+        <span class="nav-label">Eisenhower Matrix</span>
+      </button>
+      <button class="nav-item" data-tab="focus">
+        <span class="nav-icon">◎</span>
+        <span class="nav-label">Daily Focus</span>
+      </button>
+      <button class="nav-item" data-tab="braindump">
+        <span class="nav-icon">∿</span>
+        <span class="nav-label">Brain Dump</span>
+      </button>
+      <button class="nav-item" data-tab="analytics">
+        <span class="nav-icon">◈</span>
+        <span class="nav-label">Analytics</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="icon-btn" id="dark-mode-toggle" title="Toggle theme">☽</button>
+      <button class="icon-btn" id="export-btn" title="Export tasks">↑</button>
+      <label class="icon-btn" title="Import tasks">
+        ↓<input type="file" id="import-input" accept=".json" style="display:none" />
+      </label>
+      <button class="icon-btn" id="search-btn" title="Search (Ctrl+K)">⌕</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Header -->
+    <header class="app-header">
+      <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+      <div class="header-info">
+        <h1 id="page-title">Task List</h1>
+        <span id="page-date" class="page-date"></span>
+      </div>
+      <div class="header-actions">
+        <div class="filter-bar" id="filter-bar">
+          <select id="filter-status" class="filter-select">
+            <option value="all">All Status</option>
+            <option value="todo">Not Started</option>
+            <option value="inprogress">In Progress</option>
+            <option value="done">Completed</option>
+          </select>
+          <select id="filter-priority" class="filter-select">
+            <option value="all">All Priority</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select id="filter-category" class="filter-select">
+            <option value="all">All Categories</option>
+            <option value="strategic">Strategic</option>
+            <option value="operational">Operational</option>
+          </select>
+          <select id="sort-by" class="filter-select">
+            <option value="created">Sort: Created</option>
+            <option value="deadline">Sort: Deadline</option>
+            <option value="priority">Sort: Priority</option>
+          </select>
+        </div>
+        <button class="btn-primary btn-add" id="add-task-btn">+ New Task</button>
+      </div>
+    </header>
+
+    <!-- Tab: Task List -->
+    <section class="tab-panel active" id="tab-list">
+      <div id="task-list-container" class="task-list-container">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">◌</div>
+          <h3>No tasks yet</h3>
+          <p>Click "New Task" to get started</p>
+        </div>
+        <div id="task-cards" class="task-cards"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Kanban -->
+    <section class="tab-panel" id="tab-kanban">
+      <div class="kanban-board">
+        <div class="kanban-col" data-status="todo">
+          <div class="kanban-col-header">
+            <span class="col-dot dot-todo"></span>
+            <h3>To Do</h3>
+            <span class="col-count" id="kanban-count-todo">0</span>
+          </div>
+          <div class="kanban-cards" id="kanban-todo" data-status="todo"></div>
+        </div>
+        <div class="kanban-col" data-status="inprogress">
+          <div class="kanban-col-header">
+            <span class="col-dot dot-inprogress"></span>
+            <h3>In Progress</h3>
+            <span class="col-count" id="kanban-count-inprogress">0</span>
+          </div>
+          <div class="kanban-cards" id="kanban-inprogress" data-status="inprogress"></div>
+        </div>
+        <div class="kanban-col" data-status="done">
+          <div class="kanban-col-header">
+            <span class="col-dot dot-done"></span>
+            <h3>Done</h3>
+            <span class="col-count" id="kanban-count-done">0</span>
+          </div>
+          <div class="kanban-cards" id="kanban-done" data-status="done"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Matrix -->
+    <section class="tab-panel" id="tab-matrix">
+      <div class="matrix-grid">
+        <!-- <div class="matrix-labels">
+          <span class="matrix-label-y top">Important</span>
+          <span class="matrix-label-y bottom">Not Important</span>
+          <span class="matrix-label-x left">Urgent</span>
+          <span class="matrix-label-x right">Not Urgent</span>
+        </div> -->
+        <div class="matrix-quadrant q1" data-urgent="true" data-important="true">
+          <div class="quadrant-header">
+            <span class="quadrant-num">Q1</span>
+            <h4>Do First</h4>
+            <p>Urgent & Important</p>
+          </div>
+          <div class="quadrant-tasks" id="matrix-q1"></div>
+        </div>
+        <div class="matrix-quadrant q2" data-urgent="false" data-important="true">
+          <div class="quadrant-header">
+            <span class="quadrant-num">Q2</span>
+            <h4>Schedule</h4>
+            <p>Not Urgent & Important</p>
+          </div>
+          <div class="quadrant-tasks" id="matrix-q2"></div>
+        </div>
+        <div class="matrix-quadrant q3" data-urgent="true" data-important="false">
+          <div class="quadrant-header">
+            <span class="quadrant-num">Q3</span>
+            <h4>Delegate</h4>
+            <p>Urgent & Not Important</p>
+          </div>
+          <div class="quadrant-tasks" id="matrix-q3"></div>
+        </div>
+        <div class="matrix-quadrant q4" data-urgent="false" data-important="false">
+          <div class="quadrant-header">
+            <span class="quadrant-num">Q4</span>
+            <h4>Eliminate</h4>
+            <p>Not Urgent & Not Important</p>
+          </div>
+          <div class="quadrant-tasks" id="matrix-q4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Daily Focus -->
+    <section class="tab-panel" id="tab-focus">
+      <div class="focus-header">
+        <div class="focus-date-display">
+          <span id="focus-day"></span>
+          <span id="focus-full-date"></span>
+        </div>
+        <div class="focus-progress-ring">
+          <svg viewBox="0 0 80 80">
+            <circle class="ring-bg" cx="40" cy="40" r="34"/>
+            <circle class="ring-fill" id="focus-ring" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+          </svg>
+          <div class="ring-label">
+            <span id="focus-pct">0%</span>
+            <small>done</small>
+          </div>
+        </div>
+      </div>
+      <div class="focus-columns">
+        <div class="focus-col">
+          <div class="focus-col-header mustwin-header">
+            <span>🎯</span><h3>Must Win</h3>
+            <span class="col-count" id="focus-count-mustwin">0</span>
+          </div>
+          <div class="focus-tasks" id="focus-mustwin"></div>
+        </div>
+        <div class="focus-col">
+          <div class="focus-col-header inprogress-header">
+            <span>⚡</span><h3>In Progress</h3>
+            <span class="col-count" id="focus-count-inprogress">0</span>
+          </div>
+          <div class="focus-tasks" id="focus-inprogress"></div>
+        </div>
+        <div class="focus-col">
+          <div class="focus-col-header quickwin-header">
+            <span>⚡</span><h3>Quick Wins</h3>
+            <span class="col-count" id="focus-count-quickwin">0</span>
+          </div>
+          <div class="focus-tasks" id="focus-quickwin"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Brain Dump -->
+    <section class="tab-panel" id="tab-braindump">
+      <div class="braindump-layout">
+        <div class="braindump-input-area">
+          <textarea id="brain-input" placeholder="Type a thought, idea, or task... press Enter to add"></textarea>
+          <button class="btn-primary" id="brain-add-btn">Add →</button>
+        </div>
+        <div class="braindump-items" id="brain-items"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Analytics -->
+    <section class="tab-panel" id="tab-analytics">
+      <div class="analytics-grid">
+        <!-- KPI Cards -->
+        <div class="analytics-kpis">
+          <div class="kpi-card">
+            <span class="kpi-icon">◻</span>
+            <div class="kpi-value" id="kpi-total">0</div>
+            <div class="kpi-label">Total Tasks</div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-icon kpi-green">✓</span>
+            <div class="kpi-value" id="kpi-done">0</div>
+            <div class="kpi-label">Completed</div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-icon kpi-yellow">◑</span>
+            <div class="kpi-value" id="kpi-inprogress">0</div>
+            <div class="kpi-label">In Progress</div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-icon kpi-red">○</span>
+            <div class="kpi-value" id="kpi-todo">0</div>
+            <div class="kpi-label">Not Started</div>
+          </div>
+          <div class="kpi-card kpi-wide">
+            <div class="kpi-progress-bar-container">
+              <div class="kpi-progress-header">
+                <span>Overall Completion</span>
+                <span class="kpi-pct" id="kpi-pct">0%</span>
+              </div>
+              <div class="kpi-progress-track">
+                <div class="kpi-progress-fill" id="kpi-progress-fill" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Split -->
+        <div class="analytics-card">
+          <h3>Category Breakdown</h3>
+          <div class="category-split">
+            <div class="split-bar-container">
+              <div class="split-bar">
+                <div class="split-strategic" id="split-strategic" style="width:50%">
+                  <span>Strategic</span>
+                </div>
+                <div class="split-operational" id="split-operational" style="width:50%">
+                  <span>Operational</span>
+                </div>
+              </div>
+            </div>
+            <div class="split-stats">
+              <div class="split-stat">
+                <span class="dot-strategic">●</span>
+                <span id="strategic-pct">0%</span> Strategic
+              </div>
+              <div class="split-stat">
+                <span class="dot-operational">●</span>
+                <span id="operational-pct">0%</span> Operational
+              </div>
+            </div>
+          </div>
+          <div class="category-message" id="category-message"></div>
+        </div>
+
+        <!-- Priority Breakdown -->
+        <div class="analytics-card">
+          <h3>Priority Distribution</h3>
+          <div class="priority-bars" id="priority-bars">
+            <div class="pbar-item">
+              <span class="pbar-label">High</span>
+              <div class="pbar-track"><div class="pbar-fill pbar-high" id="pbar-high" style="width:0%"></div></div>
+              <span class="pbar-count" id="pcount-high">0</span>
+            </div>
+            <div class="pbar-item">
+              <span class="pbar-label">Medium</span>
+              <div class="pbar-track"><div class="pbar-fill pbar-medium" id="pbar-medium" style="width:0%"></div></div>
+              <span class="pbar-count" id="pcount-medium">0</span>
+            </div>
+            <div class="pbar-item">
+              <span class="pbar-label">Low</span>
+              <div class="pbar-track"><div class="pbar-fill pbar-low" id="pbar-low" style="width:0%"></div></div>
+              <span class="pbar-count" id="pcount-low">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Focus Analytics -->
+        <div class="analytics-card">
+          <h3>Daily Focus Progress</h3>
+          <div class="focus-analytics" id="focus-analytics">
+            <div class="focus-ring-group">
+              <div class="mini-ring-wrap">
+                <svg viewBox="0 0 60 60"><circle class="ring-bg" cx="30" cy="30" r="24"/><circle class="ring-fill ring-mustwin" id="a-ring-mustwin" cx="30" cy="30" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
+                <span class="mini-ring-label" id="a-pct-mustwin">0%</span>
+              </div>
+              <p>Must Win</p>
+            </div>
+            <div class="focus-ring-group">
+              <div class="mini-ring-wrap">
+                <svg viewBox="0 0 60 60"><circle class="ring-bg" cx="30" cy="30" r="24"/><circle class="ring-fill ring-inprogress" id="a-ring-inprogress" cx="30" cy="30" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
+                <span class="mini-ring-label" id="a-pct-inprogress">0%</span>
+              </div>
+              <p>In Progress</p>
+            </div>
+            <div class="focus-ring-group">
+              <div class="mini-ring-wrap">
+                <svg viewBox="0 0 60 60"><circle class="ring-bg" cx="30" cy="30" r="24"/><circle class="ring-fill ring-quickwin" id="a-ring-quickwin" cx="30" cy="30" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
+                <span class="mini-ring-label" id="a-pct-quickwin">0%</span>
+              </div>
+              <p>Quick Wins</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time Tracker -->
+        <div class="analytics-card">
+          <h3>Time Tracker (Completed Tasks)</h3>
+          <div id="time-tracker-list" class="time-tracker-list">
+            <p class="empty-label">No completed tasks yet</p>
+          </div>
+        </div>
+
+        <!-- Overdue -->
+        <div class="analytics-card">
+          <h3>Overdue Tasks</h3>
+          <div id="overdue-list" class="overdue-list">
+            <p class="empty-label">No overdue tasks 🎉</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
